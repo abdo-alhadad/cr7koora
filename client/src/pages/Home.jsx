@@ -27,24 +27,6 @@ const FEATURES = [
   { icon: Users, t: 'للفريق كله', d: 'ملاعب 5 ضد 5 و7 ضد 7، وتقدر تحجز أكتر من ساعة على نفس الملعب.' },
 ]
 
-function useHeroVideo() {
-  const [on, setOn] = useState(false)
-  useEffect(() => {
-    const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const conn = navigator.connection || {}
-    const decide = () => {
-      const slow = conn.saveData === true || /(^|-)2g$/.test(conn.effectiveType || '')
-      setOn(!motion.matches && !slow)
-    }
-    decide()
-    if (motion.addEventListener) motion.addEventListener('change', decide)
-    return () => {
-      if (motion.removeEventListener) motion.removeEventListener('change', decide)
-    }
-  }, [])
-  return on
-}
-
 function Counter({ value, suffix = '' }) {
   const ref = useRef(null)
   const [n, setN] = useState(0)
@@ -119,11 +101,31 @@ function Ticket({ venue, date, index }) {
 export default function Home() {
   const navigate = useNavigate()
   const today = nextDays(7)[0]
-  const heroVideo = useHeroVideo()
+  const videoRef = useRef(null)
   const [area, setArea] = useState('all')
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
   const featured = FEATURED.map((id) => VENUES.find((v) => v.id === id)).filter(Boolean)
+
+  useEffect(() => {
+    const el = videoRef.current
+    if (!el) return
+    el.muted = true
+    el.defaultMuted = true
+    const play = () => {
+      const attempt = el.play()
+      if (attempt && attempt.catch) attempt.catch(() => {})
+    }
+    play()
+    el.addEventListener('canplay', play)
+    document.addEventListener('touchstart', play, { once: true, passive: true })
+    document.addEventListener('click', play, { once: true })
+    return () => {
+      el.removeEventListener('canplay', play)
+      document.removeEventListener('touchstart', play)
+      document.removeEventListener('click', play)
+    }
+  }, [])
 
   const submit = (e) => {
     e.preventDefault()
@@ -134,22 +136,20 @@ export default function Home() {
     <div className="home">
       <section className="hero">
         <div className="hero-band">
-          {heroVideo ? (
-            <video
-              className="hero-video"
-              src="/img/hero-vid.mp4"
-              poster="/img/hero-vid-poster.webp"
-              autoPlay
-              muted
-              loop
-              playsInline
-              preload="metadata"
-              tabIndex={-1}
-              disablePictureInPicture
-            />
-          ) : (
-            <img className="hero-poster" src="/img/hero-vid-poster.webp" alt="لاعب كورة في ملعب بدمياط" />
-          )}
+          <img className="hero-poster" src="/img/hero-vid-poster.webp" alt="لاعب كورة في ملعب بدمياط" />
+          <video
+            ref={videoRef}
+            className="hero-video"
+            src="/img/hero-vid.mp4"
+            poster="/img/hero-vid-poster.webp"
+            autoPlay
+            muted
+            loop
+            playsInline
+            preload="auto"
+            tabIndex={-1}
+            disablePictureInPicture
+          />
           <span className="hero-scrim" aria-hidden="true" />
           <span className="hero-glow" aria-hidden="true" />
 
