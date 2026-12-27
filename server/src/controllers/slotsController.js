@@ -2,6 +2,7 @@ import { query } from '../db.js'
 import { asyncHandler } from '../lib/asyncHandler.js'
 import { notFound } from '../lib/httpError.js'
 import { requireDate } from '../lib/validate.js'
+import { isPastSlot } from '../lib/time.js'
 
 export const listSlots = asyncHandler(async (req, res) => {
   const date = requireDate(req.query.date)
@@ -29,11 +30,13 @@ export const listSlots = asyncHandler(async (req, res) => {
       pitches.push(pitch)
     }
     if (row.slot_id) {
+      const past = isPastSlot(date, row.hour)
       pitch.slots.push({
         id: row.slot_id,
         hour: row.hour,
         price: row.price,
-        taken: row.booking_id !== null,
+        past,
+        taken: row.booking_id !== null && !past,
       })
     }
   }

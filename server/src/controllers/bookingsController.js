@@ -3,6 +3,7 @@ import { asyncHandler } from '../lib/asyncHandler.js'
 import { notFound, conflict, badRequest } from '../lib/httpError.js'
 import { uniqueCode } from '../lib/code.js'
 import { requireFields, requirePhone, requireDate, requireHours } from '../lib/validate.js'
+import { isPastSlot } from '../lib/time.js'
 
 export const createBooking = asyncHandler(async (req, res) => {
   requireFields(req.body, ['venueSlug', 'pitchId', 'date', 'hours', 'name', 'phone'])
@@ -11,6 +12,7 @@ export const createBooking = asyncHandler(async (req, res) => {
   const phone = requirePhone(req.body.phone)
   const name = String(req.body.name).trim()
   if (name.length < 3) throw badRequest('invalid_name')
+  if (hours.some((hour) => isPastSlot(date, hour))) throw badRequest('slot_in_past')
 
   const booking = await withTransaction(async (client) => {
     const { rows: pitches } = await client.query(
