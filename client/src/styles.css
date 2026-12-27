@@ -467,10 +467,13 @@ input,select,textarea{font:inherit;color:inherit}
 }
 .slots tbody th.prime{color:var(--green)}
 .slot{
-  width:100%;height:38px;border-radius:10px;font-size:12.5px;font-weight:700;
+  width:100%;height:46px;border-radius:10px;font-size:12.5px;font-weight:700;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.1;
   border:1px solid rgba(19,36,79,.3);background:rgba(19,36,79,.08);color:var(--ink);
   transition:background .3s var(--ease),color .3s var(--ease),border-color .3s var(--ease),transform .25s var(--ease);
 }
+.slot b{font-family:var(--num);font-size:12.5px;font-weight:700;line-height:1.1}
+.slot em{font-style:normal;font-size:11px;font-weight:600;opacity:.72;line-height:1.1}
 .slot:hover:not(.is-taken):not(.is-past){background:var(--green);color:var(--cream);transform:translateY(-2px)}
 .slot.is-taken{background:rgba(12,22,44,.06);border-color:transparent;color:var(--muted-2);cursor:not-allowed;text-decoration:line-through}
 .slot.is-past{background:transparent;border-style:dashed;border-color:rgba(12,22,44,.12);color:var(--muted-2);cursor:not-allowed}
@@ -480,10 +483,13 @@ input,select,textarea{font:inherit;color:inherit}
 .m-court h3{font-size:15px;margin-bottom:10px;color:var(--muted)}
 .m-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .m-slot{
-  height:46px;border-radius:12px;font-family:var(--num);font-size:13px;font-weight:700;
+  height:52px;border-radius:12px;font-family:var(--num);font-size:13px;font-weight:700;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.1;
   border:1px solid rgba(19,36,79,.3);background:rgba(19,36,79,.08);color:var(--ink);
   transition:background .3s var(--ease),color .3s var(--ease),transform .25s var(--ease);
 }
+.m-slot b{font-size:13px;font-weight:700;line-height:1.1}
+.m-slot em{font-style:normal;font-size:11px;font-weight:600;opacity:.72;line-height:1.1}
 .m-slot.is-taken{background:rgba(12,22,44,.06);border-color:transparent;color:var(--muted-2);text-decoration:line-through}
 .m-slot.is-past{background:transparent;border-style:dashed;border-color:rgba(12,22,44,.12);color:var(--muted-2)}
 .m-slot.is-picked{background:var(--green);border-color:var(--green);color:var(--cream)}
