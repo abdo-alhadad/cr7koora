@@ -107,7 +107,10 @@ function Footer() {
       </div>
 
       <div className="wrap ftr-bottom">
-        <span>© 2026 CR7 كورة. كل الحقوق محفوظة.</span>
+        <span className="ftr-meta">
+          <span>© 2026 CR7 كورة. كل الحقوق محفوظة.</span>
+          <Link to="/admin" className="ftr-admin">لوحة التحكم</Link>
+        </span>
         <span className="credit">
           Designed &amp; developed by Eng. Abdelrahman Al-Hadad
           <Link to="/courts" className="ftr-arrow" aria-label="ابدأ الحجز">
