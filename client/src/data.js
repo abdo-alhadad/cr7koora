@@ -423,12 +423,35 @@ export function seedBookings(venue, iso) {
   return out.sort((a, b) => a.start - b.start)
 }
 
+const cairoFormatter = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Africa/Cairo',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  hour12: false,
+})
+
+export function cairoNow(date = new Date()) {
+  const parts = cairoFormatter.formatToParts(date)
+  const value = (type) => parts.find((part) => part.type === type).value
+  return {
+    iso: `${value('year')}-${value('month')}-${value('day')}`,
+    hour: Number(value('hour')) % 24,
+  }
+}
+
+export function isPastHour(iso, hour, date = new Date()) {
+  const current = cairoNow(date)
+  if (iso < current.iso) return true
+  if (iso > current.iso) return false
+  return hour <= current.hour
+}
+
 export function nextFree(venue, iso) {
-  const now = new Date()
-  const todayIso = isoDate(now)
   for (const court of venue.courts) {
     for (const h of HOURS) {
-      if (iso === todayIso && h <= now.getHours()) continue
+      if (isPastHour(iso, h)) continue
       if (!isTaken(venue.id, court.id, iso, h)) return { court, hour: h }
     }
   }
@@ -437,11 +460,9 @@ export function nextFree(venue, iso) {
 
 export function freeCount(venue, iso) {
   let n = 0
-  const now = new Date()
-  const todayIso = isoDate(now)
   venue.courts.forEach((c) => {
     HOURS.forEach((h) => {
-      if (iso === todayIso && h <= now.getHours()) return
+      if (isPastHour(iso, h)) return
       if (!isTaken(venue.id, c.id, iso, h)) n++
     })
   })
