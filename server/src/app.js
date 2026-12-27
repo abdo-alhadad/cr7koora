@@ -1,5 +1,8 @@
 import express from 'express'
 import cors from 'cors'
+import { existsSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { areasRouter } from './routes/areas.js'
 import { venuesRouter } from './routes/venues.js'
 import { bookingsRouter } from './routes/bookings.js'
@@ -13,6 +16,13 @@ app.get('/api/health', (req, res) => res.json({ status: 'ok' }))
 app.use('/api/areas', areasRouter)
 app.use('/api/venues', venuesRouter)
 app.use('/api/bookings', bookingsRouter)
+
+const clientDist = join(dirname(fileURLToPath(import.meta.url)), '../../client/dist')
+
+if (existsSync(clientDist)) {
+  app.use(express.static(clientDist))
+  app.get(/^(?!\/api).*/, (req, res) => res.sendFile(join(clientDist, 'index.html')))
+}
 
 app.use((req, res) => res.status(404).json({ error: 'not_found' }))
 
