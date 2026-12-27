@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Arrow, Check, Clock, Pin, Shield } from '../components/Icons'
 import { getVenue, nextDays, priceFor, money, timeLabel, codeFor } from '../data'
 import { useStore } from '../store'
-import { api, tryApi } from '../api'
+import { api } from '../api'
 
 export default function Booking() {
   const [params] = useSearchParams()
@@ -12,6 +12,7 @@ export default function Booking() {
 
   const venue = getVenue(params.get('venue'))
   const courtId = params.get('court')
+  const pitchId = Number(params.get('pitch')) || null
   const date = params.get('date')
   const hours = (params.get('hours') || '')
     .split(',')
@@ -50,16 +51,26 @@ export default function Booking() {
     if (Object.keys(errs).length) return
 
     setSending(true)
-    const serverBooking = await tryApi(() =>
-      api.createBooking({
+    let serverBooking = null
+    try {
+      serverBooking = await api.createBooking({
         venueSlug: venue.id,
-        pitchId: venue.courts.findIndex((item) => item.id === courtId) + 1,
+        pitchId: pitchId ?? venue.courts.findIndex((item) => item.id === courtId) + 1,
         date,
         hours,
         name: name.trim(),
         phone: phone.trim(),
-      }),
-    )
+      })
+    } catch (error) {
+      setSending(false)
+      setErrors({
+        form:
+          error.message === 'slot_already_booked'
+            ? 'الميعاد ده اتحجز قبلك. ارجع للجدول واختار ميعاد تاني.'
+            : 'مش عارفين نأكد الحجز دلوقتي. جرّب تاني بعد شوية.',
+      })
+      return
+    }
     const finalCode = serverBooking && serverBooking.booking ? serverBooking.booking.code : code
     const booking = {
       code: finalCode,
@@ -154,6 +165,10 @@ export default function Booking() {
                 إلغاء مجاني لحد 3 ساعات قبل الميعاد.
               </div>
             </div>
+
+            {errors.form && (
+              <p className="summary-hint" style={{ color: '#B42318' }}>{errors.form}</p>
+            )}
 
             <button className="btn btn-green btn-lg btn-block" type="submit" disabled={sending}>
               {sending ? 'بيتم تأكيد الحجز…' : 'أكد الحجز'}

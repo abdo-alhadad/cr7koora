@@ -26,12 +26,23 @@ export default function CourtDetail() {
     return () => { active = false }
   }, [id, date])
 
-  const liveTaken = (courtId, hour) => {
+  const livePitchFor = (courtId) => {
     if (!live || !venue) return null
     const index = venue.courts.findIndex((c) => c.id === courtId)
-    const pitch = live.pitches[index]
+    const court = venue.courts[index]
+    if (!court) return null
+    return live.pitches.find((item) => item.name === court.name) ?? live.pitches[index] ?? null
+  }
+
+  const liveTaken = (courtId, hour) => {
+    const pitch = livePitchFor(courtId)
     const slot = pitch && pitch.slots.find((item) => item.hour === hour)
     return slot ? slot.taken : null
+  }
+
+  const pitchIdFor = (courtId) => {
+    const pitch = livePitchFor(courtId)
+    return pitch ? pitch.id : null
   }
 
   const now = new Date()
@@ -54,7 +65,8 @@ export default function CourtDetail() {
   const isSelected = (courtId, h) => sel.courtId === courtId && sel.hours.includes(h)
 
   const pick = (courtId, h) => {
-    if (isPast(h) || isTaken(venue.id, courtId, date, h)) return
+    const taken = liveTaken(courtId, h) ?? isTaken(venue.id, courtId, date, h)
+    if (isPast(h) || taken) return
     setSel((prev) => {
       if (prev.courtId !== courtId) return { courtId, hours: [h] }
       if (prev.hours.includes(h)) {
@@ -79,7 +91,7 @@ export default function CourtDetail() {
   const goBook = () => {
     if (!sel.courtId) return
     navigate(
-      `/book?venue=${venue.id}&court=${sel.courtId}&date=${date}&hours=${sel.hours.join(',')}`,
+      `/book?venue=${venue.id}&court=${sel.courtId}&pitch=${pitchIdFor(sel.courtId) ?? ''}&date=${date}&hours=${sel.hours.join(',')}`,
     )
   }
 
