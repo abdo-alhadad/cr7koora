@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Arrow, Check, Clock, Pin, Shield } from '../components/Icons'
-import { getVenue, nextDays, priceFor, money, timeLabel, codeFor } from '../data'
+import { getVenue, nextDays, priceFor, money, timeLabel, codeFor, isPastHour } from '../data'
 import { useStore } from '../store'
 import { api } from '../api'
 
@@ -47,6 +47,7 @@ export default function Booking() {
     if (name.trim().length < 3) errs.name = 'اكتب اسمك بالكامل'
     const digits = phone.replace(/\D/g, '')
     if (!/^01\d{9}$/.test(digits)) errs.phone = 'رقم الموبايل لازم 11 رقم ويبدأ بـ 01'
+    if (hours.some((hour) => isPastHour(date, hour))) errs.form = 'الميعاد ده فات. ارجع للجدول واختار ميعاد جاي.'
     setErrors(errs)
     if (Object.keys(errs).length) return
 
@@ -67,7 +68,9 @@ export default function Booking() {
         form:
           error.message === 'slot_already_booked'
             ? 'الميعاد ده اتحجز قبلك. ارجع للجدول واختار ميعاد تاني.'
-            : 'مش عارفين نأكد الحجز دلوقتي. جرّب تاني بعد شوية.',
+            : error.message === 'slot_in_past'
+              ? 'الميعاد ده فات. ارجع للجدول واختار ميعاد جاي.'
+              : 'مش عارفين نأكد الحجز دلوقتي. جرّب تاني بعد شوية.',
       })
       return
     }

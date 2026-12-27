@@ -4,7 +4,7 @@ import Reveal from '../components/Reveal'
 import { api, tryApi } from '../api'
 import { Arrow, Check, Clock, Pin, Star, Court as CourtIcon } from '../components/Icons'
 import {
-  HOURS, getVenue, nextDays, isTaken, isPrime, priceFor, money, timeLabel, isoDate, mapLink, PRICE,
+  HOURS, getVenue, nextDays, isTaken, isPastHour, isPrime, priceFor, money, timeLabel, mapLink, PRICE,
 } from '../data'
 
 export default function CourtDetail() {
@@ -45,9 +45,6 @@ export default function CourtDetail() {
     return pitch ? pitch.id : null
   }
 
-  const now = new Date()
-  const todayIso = isoDate(now)
-
   if (!venue) {
     return (
       <div className="wrap section">
@@ -61,12 +58,18 @@ export default function CourtDetail() {
     period === 'afternoon' ? h < 18 : period === 'evening' ? h >= 18 : true,
   )
 
-  const isPast = (h) => date === todayIso && h <= now.getHours()
+  const livePast = (courtId, h) => {
+    const pitch = livePitchFor(courtId)
+    const slot = pitch && pitch.slots.find((item) => item.hour === h)
+    return slot && typeof slot.past === 'boolean' ? slot.past : null
+  }
+
+  const isPast = (courtId, h) => livePast(courtId, h) ?? isPastHour(date, h)
   const isSelected = (courtId, h) => sel.courtId === courtId && sel.hours.includes(h)
 
   const pick = (courtId, h) => {
     const taken = liveTaken(courtId, h) ?? isTaken(venue.id, courtId, date, h)
-    if (isPast(h) || taken) return
+    if (isPast(courtId, h) || taken) return
     setSel((prev) => {
       if (prev.courtId !== courtId) return { courtId, hours: [h] }
       if (prev.hours.includes(h)) {
@@ -96,7 +99,7 @@ export default function CourtDetail() {
   }
 
   const freeToday = venue.courts.reduce(
-    (n, c) => n + HOURS.filter((h) => !isTaken(venue.id, c.id, date, h) && !isPast(h)).length,
+    (n, c) => n + HOURS.filter((h) => !isTaken(venue.id, c.id, date, h) && !isPast(c.id, h)).length,
     0,
   )
 
@@ -228,7 +231,7 @@ export default function CourtDetail() {
                       </th>
                       {venue.courts.map((c) => {
                         const taken = liveTaken(c.id, h) ?? isTaken(venue.id, c.id, date, h)
-                        const past = isPast(h)
+                        const past = isPast(c.id, h)
                         const picked = isSelected(c.id, h)
                         return (
                           <td key={c.id}>
@@ -237,17 +240,17 @@ export default function CourtDetail() {
                               onClick={() => pick(c.id, h)}
                               disabled={taken || past}
                               aria-pressed={picked}
-                              aria-label={`${c.name} ${timeLabel(h)} ${taken ? 'محجوز' : past ? 'انتهى' : 'متاح'}`}
+                              aria-label={`${c.name} ${timeLabel(h)} ${past ? 'فات' : taken ? 'محجوز' : 'متاح'}`}
                             >
-                              {picked ? (
+                              {past ? (
+                                <span>فات</span>
+                              ) : picked ? (
                                 <span className="slot-pick">
                                   <Check width={16} height={16} />
                                   <b dir="ltr">{timeLabel(h)}</b>
                                 </span>
                               ) : taken ? (
                                 <span>محجوز</span>
-                              ) : past ? (
-                                <span>انتهى</span>
                               ) : (
                                 <>
                                   <b dir="ltr">{timeLabel(h)}</b>
@@ -271,7 +274,7 @@ export default function CourtDetail() {
                   <div className="m-grid">
                     {visibleHours.map((h) => {
                       const taken = liveTaken(c.id, h) ?? isTaken(venue.id, c.id, date, h)
-                      const past = isPast(h)
+                      const past = isPast(c.id, h)
                       const picked = isSelected(c.id, h)
                       return (
                         <button
@@ -281,7 +284,7 @@ export default function CourtDetail() {
                           disabled={taken || past}
                         >
                           <b dir="ltr">{timeLabel(h)}</b>
-                          <em>{taken ? 'محجوز' : past ? 'انتهى' : `${priceFor(venue, h, c.id)} ج.م`}</em>
+                          <em>{past ? 'فات' : taken ? 'محجوز' : `${priceFor(venue, h, c.id)} ج.م`}</em>
                         </button>
                       )
                     })}
