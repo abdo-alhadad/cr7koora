@@ -4,6 +4,7 @@ import { badRequest, conflict, notFound } from '../lib/httpError.js'
 import { requireDate, requireFields, requireHours } from '../lib/validate.js'
 import { isPastSlot } from '../lib/time.js'
 import { checkPassword, issueToken } from '../lib/adminAuth.js'
+import { clearLoginFailures, registerLoginFailure } from '../lib/rateLimit.js'
 
 const ADMIN_SELECT = `
   SELECT b.id, b.code, b.customer_name, b.customer_phone, b.total, b.status,
@@ -40,7 +41,11 @@ function shape(row) {
 }
 
 export const login = asyncHandler(async (req, res) => {
-  if (!checkPassword(req.body?.password)) throw badRequest('invalid_password')
+  if (!checkPassword(req.body?.password)) {
+    registerLoginFailure(req.loginLimitKey)
+    throw badRequest('invalid_password')
+  }
+  clearLoginFailures(req.loginLimitKey)
   const { token, expiresAt } = issueToken()
   res.json({ token, expiresAt })
 })

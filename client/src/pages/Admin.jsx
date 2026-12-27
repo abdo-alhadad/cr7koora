@@ -7,6 +7,7 @@ const TOKEN_KEY = 'cr7-admin-token'
 
 const MESSAGES = {
   invalid_password: 'كود الدخول غلط',
+  too_many_attempts: 'محاولات دخول كتير — استنى 10 دقايق وجرب تاني',
   unauthorized: 'الجلسة انتهت، ادخل الكود تاني',
   admin_disabled: 'صفحة الأدمن مش متفعلة على السيرفر (ADMIN_PASSWORD مش متظبط)',
   booking_not_found: 'الحجز مش موجود',

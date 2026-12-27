@@ -10,6 +10,8 @@ import { adminRouter } from './routes/admin.js'
 
 export const app = express()
 
+app.set('trust proxy', true)
+
 app.use(cors({ origin: process.env.CLIENT_ORIGIN?.split(',') ?? '*' }))
 app.use(express.json())
 
