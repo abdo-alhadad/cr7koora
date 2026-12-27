@@ -72,16 +72,9 @@ FROM pitches p
 CROSS JOIN generate_series(CURRENT_DATE, CURRENT_DATE + 6, interval '1 day') AS d(day)
 CROSS JOIN generate_series(14, 23) AS h(hour);
 
-INSERT INTO bookings (code, customer_name, customer_phone, total, pitch_id, slot_date, hours, status) VALUES
-  ('CR7-DEMO1', 'عبد الرحمن محمد', '01000000000', 400, (SELECT id FROM pitches ORDER BY id LIMIT 1), CURRENT_DATE, ARRAY[19,20], 'confirmed'),
-  ('CR7-DEMO2', 'عبد الرحمن محمد', '01000000000', 200, (SELECT id FROM pitches ORDER BY id LIMIT 1), CURRENT_DATE + 1, ARRAY[21], 'confirmed'),
-  ('CR7-DEMO3', 'عبد الرحمن محمد', '01000000000', 600, (SELECT id FROM pitches ORDER BY id OFFSET 1 LIMIT 1), CURRENT_DATE + 2, ARRAY[18,19,20], 'confirmed');
-
-UPDATE slots SET booking_id = (SELECT id FROM bookings WHERE code = 'CR7-DEMO1')
-WHERE slot_date = CURRENT_DATE AND hour = 19 AND pitch_id = (SELECT id FROM pitches ORDER BY id LIMIT 1);
-
-UPDATE slots SET booking_id = (SELECT id FROM bookings WHERE code = 'CR7-DEMO2')
-WHERE slot_date = CURRENT_DATE AND hour = 21 AND pitch_id = (SELECT id FROM pitches ORDER BY id LIMIT 1 OFFSET 8);
-
-UPDATE slots SET booking_id = (SELECT id FROM bookings WHERE code = 'CR7-DEMO3')
-WHERE slot_date = CURRENT_DATE + 1 AND hour = 20 AND pitch_id = (SELECT id FROM pitches ORDER BY id LIMIT 1 OFFSET 1);
+-- No demo bookings here on purpose: seed data used to insert three fake bookings
+-- (CR7-DEMO1/2/3) and link slots to them with hard-coded OFFSETs that pointed at the
+-- wrong pitch and date, so the site showed booked hours as free and free hours as
+-- booked. Bookings are only created through the API now (POST /api/bookings), which
+-- locks the exact slots for the pitch, date and hours and links them in one
+-- transaction. If you need sample rows, create them through the API instead.

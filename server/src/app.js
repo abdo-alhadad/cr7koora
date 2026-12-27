@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { areasRouter } from './routes/areas.js'
 import { venuesRouter } from './routes/venues.js'
 import { bookingsRouter } from './routes/bookings.js'
+import { adminRouter } from './routes/admin.js'
 
 export const app = express()
 
@@ -16,6 +17,7 @@ app.get('/api/health', (req, res) => res.json({ status: 'ok' }))
 app.use('/api/areas', areasRouter)
 app.use('/api/venues', venuesRouter)
 app.use('/api/bookings', bookingsRouter)
+app.use('/api/admin', adminRouter)
 
 const clientDist = join(dirname(fileURLToPath(import.meta.url)), '../../client/dist')
 

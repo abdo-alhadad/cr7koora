@@ -8,6 +8,7 @@ import Courts from './pages/Courts'
 import CourtDetail from './pages/CourtDetail'
 import Booking from './pages/Booking'
 import Confirmation from './pages/Confirmation'
+import Admin from './pages/Admin'
 
 function ScrollTop() {
   const { pathname, hash } = useLocation()
@@ -33,14 +34,12 @@ function PageFade({ children }) {
   )
 }
 
-export default function App() {
+function Site() {
   return (
-    <StoreProvider>
-      <BrowserRouter>
-        <ScrollTop />
-        <Intro />
-        <Layout>
-          <PageFade>
+    <>
+      <Intro />
+      <Layout>
+        <PageFade>
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/courts" element={<Courts />} />
@@ -49,8 +48,21 @@ export default function App() {
             <Route path="/confirmation/:code" element={<Confirmation />} />
             <Route path="*" element={<Home />} />
           </Routes>
-          </PageFade>
-        </Layout>
+        </PageFade>
+      </Layout>
+    </>
+  )
+}
+
+export default function App() {
+  return (
+    <StoreProvider>
+      <BrowserRouter>
+        <ScrollTop />
+        <Routes>
+          <Route path="/admin" element={<Admin />} />
+          <Route path="*" element={<Site />} />
+        </Routes>
       </BrowserRouter>
     </StoreProvider>
   )

@@ -25,6 +25,19 @@ export const api = {
   slots: (slug, date) => request(`/venues/${slug}/slots?date=${date}`),
   createBooking: (body) => request('/bookings', { method: 'POST', body: JSON.stringify(body) }),
   booking: (code) => request(`/bookings/${encodeURIComponent(code)}`),
+  adminLogin: (password) => request('/admin/login', { method: 'POST', body: JSON.stringify({ password }) }),
+  adminBookings: (token) => request('/admin/bookings', { headers: { Authorization: `Bearer ${token}` } }),
+  adminCancel: (code, token) =>
+    request(`/admin/bookings/${encodeURIComponent(code)}/cancel`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+    }),
+  adminReschedule: (code, body, token) =>
+    request(`/admin/bookings/${encodeURIComponent(code)}/reschedule`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+      headers: { Authorization: `Bearer ${token}` },
+    }),
 }
 
 export async function tryApi(operation, fallback = null) {
