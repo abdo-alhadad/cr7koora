@@ -95,13 +95,12 @@ function Footer() {
           <h4>تواصل</h4>
           <a className="ftr-wa" href={`https://wa.me/${PHONE.wa}`} target="_blank" rel="noreferrer">
             <Whatsapp width={16} height={16} />
-            واتساب {PHONE.local}
+            واتساب
           </a>
           <a className="ftr-li" href="https://www.linkedin.com/in/abdo-al-hadad-a4734038a" target="_blank" rel="noreferrer">
             <Linkedin width={16} height={16} />
             لينكد إن
           </a>
-          <a className="ftr-phone" href={`tel:${PHONE.tel}`} dir="ltr">{PHONE.local}</a>
           <span>ملاعب CR7 كورة — دمياط والزرقا</span>
           <span>الدفع عند الوصول</span>
         </div>
