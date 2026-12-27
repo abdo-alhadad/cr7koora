@@ -73,9 +73,9 @@ CROSS JOIN generate_series(CURRENT_DATE, CURRENT_DATE + 6, interval '1 day') AS 
 CROSS JOIN generate_series(14, 23) AS h(hour);
 
 INSERT INTO bookings (code, customer_name, customer_phone, total, pitch_id, slot_date, hours, status) VALUES
-  ('CR7-DEMO1', 'عبد الرحمن محمد', '01019018111', 400, (SELECT id FROM pitches ORDER BY id LIMIT 1), CURRENT_DATE, ARRAY[19,20], 'confirmed'),
-  ('CR7-DEMO2', 'عبد الرحمن محمد', '01019018111', 200, (SELECT id FROM pitches ORDER BY id LIMIT 1), CURRENT_DATE + 1, ARRAY[21], 'confirmed'),
-  ('CR7-DEMO3', 'عبد الرحمن محمد', '01019018111', 600, (SELECT id FROM pitches ORDER BY id OFFSET 1 LIMIT 1), CURRENT_DATE + 2, ARRAY[18,19,20], 'confirmed');
+  ('CR7-DEMO1', 'عبد الرحمن محمد', '01000000000', 400, (SELECT id FROM pitches ORDER BY id LIMIT 1), CURRENT_DATE, ARRAY[19,20], 'confirmed'),
+  ('CR7-DEMO2', 'عبد الرحمن محمد', '01000000000', 200, (SELECT id FROM pitches ORDER BY id LIMIT 1), CURRENT_DATE + 1, ARRAY[21], 'confirmed'),
+  ('CR7-DEMO3', 'عبد الرحمن محمد', '01000000000', 600, (SELECT id FROM pitches ORDER BY id OFFSET 1 LIMIT 1), CURRENT_DATE + 2, ARRAY[18,19,20], 'confirmed');
 
 UPDATE slots SET booking_id = (SELECT id FROM bookings WHERE code = 'CR7-DEMO1')
 WHERE slot_date = CURRENT_DATE AND hour = 19 AND pitch_id = (SELECT id FROM pitches ORDER BY id LIMIT 1);
