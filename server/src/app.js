@@ -1,0 +1,23 @@
+import express from 'express'
+import cors from 'cors'
+import { areasRouter } from './routes/areas.js'
+import { venuesRouter } from './routes/venues.js'
+import { bookingsRouter } from './routes/bookings.js'
+
+export const app = express()
+
+app.use(cors({ origin: process.env.CLIENT_ORIGIN?.split(',') ?? '*' }))
+app.use(express.json())
+
+app.get('/api/health', (req, res) => res.json({ status: 'ok' }))
+app.use('/api/areas', areasRouter)
+app.use('/api/venues', venuesRouter)
+app.use('/api/bookings', bookingsRouter)
+
+app.use((req, res) => res.status(404).json({ error: 'not_found' }))
+
+app.use((error, req, res, next) => {
+  const status = error.status ?? 500
+  if (status >= 500) console.error(error)
+  res.status(status).json({ error: error.message ?? 'server_error' })
+})
