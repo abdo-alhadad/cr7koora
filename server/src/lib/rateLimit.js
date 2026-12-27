@@ -1,8 +1,11 @@
-const WINDOW_MS = 10 * 60 * 1000
-const MAX_FAILURES = 5
+const LOGIN_WINDOW_MS = 10 * 60 * 1000
+const LOGIN_MAX_FAILURES = 5
+const LOOKUP_WINDOW_MS = 60 * 1000
+const LOOKUP_MAX_REQUESTS = 30
 const MAX_KEYS = 5000
 
-const failures = new Map()
+const loginFailures = new Map()
+const lookupRequests = new Map()
 
 export function clientIp(req) {
   const forwarded = req.headers['x-forwarded-for']
@@ -13,30 +16,38 @@ export function clientIp(req) {
   return req.ip || req.socket?.remoteAddress || 'unknown'
 }
 
-function bucket(key, now) {
-  if (failures.size > MAX_KEYS) {
-    for (const [storedKey, stored] of failures) {
-      if (now - stored.start > WINDOW_MS) failures.delete(storedKey)
-    }
-    if (failures.size > MAX_KEYS) failures.clear()
+function prune(store, windowMs, now) {
+  if (store.size <= MAX_KEYS) return
+  for (const [storedKey, stored] of store) {
+    if (now - stored.start > windowMs) store.delete(storedKey)
   }
-  const existing = failures.get(key)
-  if (!existing || now - existing.start > WINDOW_MS) {
+  if (store.size > MAX_KEYS) store.clear()
+}
+
+function bucket(store, windowMs, key, now) {
+  prune(store, windowMs, now)
+  const existing = store.get(key)
+  if (!existing || now - existing.start > windowMs) {
     const fresh = { start: now, count: 0 }
-    failures.set(key, fresh)
+    store.set(key, fresh)
     return fresh
   }
   return existing
 }
 
+function reject(res, windowMs, current, now, error) {
+  const retryAfter = Math.max(1, Math.ceil((windowMs - (now - current.start)) / 1000))
+  res.set('Retry-After', String(retryAfter))
+  res.status(429).json({ error, retryAfter })
+}
+
+// Admin login: 5 failed attempts per IP per 10 minutes.
 export function loginLimiter(req, res, next) {
   const now = Date.now()
   const key = clientIp(req)
-  const current = bucket(key, now)
-  if (current.count >= MAX_FAILURES) {
-    const retryAfter = Math.max(1, Math.ceil((WINDOW_MS - (now - current.start)) / 1000))
-    res.set('Retry-After', String(retryAfter))
-    res.status(429).json({ error: 'too_many_attempts', retryAfter })
+  const current = bucket(loginFailures, LOGIN_WINDOW_MS, key, now)
+  if (current.count >= LOGIN_MAX_FAILURES) {
+    reject(res, LOGIN_WINDOW_MS, current, now, 'too_many_attempts')
     return
   }
   req.loginLimitKey = key
@@ -45,10 +56,23 @@ export function loginLimiter(req, res, next) {
 
 export function registerLoginFailure(key) {
   if (!key) return
-  const current = bucket(key, Date.now())
+  const current = bucket(loginFailures, LOGIN_WINDOW_MS, key, Date.now())
   current.count += 1
 }
 
 export function clearLoginFailures(key) {
-  if (key) failures.delete(key)
+  if (key) loginFailures.delete(key)
+}
+
+// Booking lookup: 30 requests per IP per minute.
+export function bookingLookupLimiter(req, res, next) {
+  const now = Date.now()
+  const key = clientIp(req)
+  const current = bucket(lookupRequests, LOOKUP_WINDOW_MS, key, now)
+  if (current.count >= LOOKUP_MAX_REQUESTS) {
+    reject(res, LOOKUP_WINDOW_MS, current, now, 'too_many_requests')
+    return
+  }
+  current.count += 1
+  next()
 }
