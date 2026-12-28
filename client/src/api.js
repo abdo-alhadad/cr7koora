@@ -8,7 +8,7 @@ async function request(path, options = {}) {
   const type = response.headers.get('content-type') || ''
   if (!type.includes('application/json')) throw new Error('api_unavailable')
   const payload = await response.json()
-  if (!response.ok) throw new Error(payload.error || 'request_failed')
+  if (!response.ok) throw new Error(payload.message || payload.error || 'request_failed')
   return payload
 }
 
