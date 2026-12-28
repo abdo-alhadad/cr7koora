@@ -14,6 +14,12 @@ export function requirePhone(value) {
   return digits
 }
 
+export function requireBookingPhone(value, expected) {
+  const phone = requirePhone(value)
+  if (phone !== expected) throw badRequest('invalid_cancellation_details')
+  return phone
+}
+
 export function requireDate(value) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(value))) throw badRequest('invalid_date')
   return value
