@@ -2,8 +2,8 @@ import { query, withTransaction } from '../db.js'
 import { asyncHandler } from '../lib/asyncHandler.js'
 import { notFound, conflict, badRequest } from '../lib/httpError.js'
 import { uniqueCode } from '../lib/code.js'
-import { requireFields, requirePhone, requireDate, requireHours } from '../lib/validate.js'
-import { isPastSlot } from '../lib/time.js'
+import { requireFields, requirePhone, requireBookingPhone, requireDate, requireHours } from '../lib/validate.js'
+import { isPastSlot, isCancellationAllowed } from '../lib/time.js'
 
 export const createBooking = asyncHandler(async (req, res) => {
   requireFields(req.body, ['venueSlug', 'pitchId', 'date', 'hours', 'name', 'phone'])
@@ -73,7 +73,7 @@ export const createBooking = asyncHandler(async (req, res) => {
 
 export const getBooking = asyncHandler(async (req, res) => {
   const { rows } = await query(
-    `SELECT b.code, b.customer_name, b.customer_phone, b.total, b.status, b.created_at,
+    `SELECT b.code, b.total, b.status, b.created_at,
             v.slug AS venue_slug, v.name AS venue_name,
             p.id AS pitch_id, p.name AS pitch_name, p.format,
             b.hours, b.slot_date::text AS slot_date
@@ -91,8 +91,6 @@ export const getBooking = asyncHandler(async (req, res) => {
       status: row.status,
       total: row.total,
       createdAt: row.created_at,
-      customerName: row.customer_name,
-      customerPhone: row.customer_phone,
       venue: { slug: row.venue_slug, name: row.venue_name },
       pitch: { id: row.pitch_id, name: row.pitch_name, format: row.format },
       date: row.slot_date,
@@ -103,14 +101,35 @@ export const getBooking = asyncHandler(async (req, res) => {
 
 export const cancelBooking = asyncHandler(async (req, res) => {
   const code = req.params.code.toUpperCase()
+  const rawPhone = req.body?.phone
+  if (typeof rawPhone !== 'string' || rawPhone.trim() === '') throw badRequest('cancel_phone_required')
+
   const updated = await withTransaction(async (client) => {
     const { rows } = await client.query(
-      `UPDATE bookings SET status = 'cancelled' WHERE code = $1 AND status = 'confirmed' RETURNING id, code, status`,
+      `SELECT id, status, customer_phone, slot_date::text AS slot_date, hours
+       FROM bookings
+       WHERE code = $1
+       FOR UPDATE`,
       [code],
     )
     if (rows.length === 0) throw notFound('booking_not_found')
-    await client.query('UPDATE slots SET booking_id = NULL WHERE booking_id = $1', [rows[0].id])
-    return rows[0]
+
+    const booking = rows[0]
+    requireBookingPhone(rawPhone, booking.customer_phone)
+    if (!booking.slot_date || !Array.isArray(booking.hours) || booking.hours.length === 0) throw conflict('booking_not_cancellable')
+    if (booking.status !== 'confirmed') throw conflict('booking_already_cancelled')
+    if (!isCancellationAllowed(booking.slot_date, booking.hours[0])) throw conflict('cancellation_window_closed')
+
+    const { rows: cancelled } = await client.query(
+      `UPDATE bookings
+       SET status = 'cancelled'
+       WHERE id = $1 AND status = 'confirmed'
+       RETURNING id, code, status`,
+      [booking.id],
+    )
+    if (cancelled.length === 0) throw conflict('booking_already_cancelled')
+    await client.query('UPDATE slots SET booking_id = NULL WHERE booking_id = $1', [booking.id])
+    return cancelled[0]
   })
   res.json({ booking: updated })
 })
