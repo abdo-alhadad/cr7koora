@@ -2,10 +2,13 @@ const LOGIN_WINDOW_MS = 10 * 60 * 1000
 const LOGIN_MAX_FAILURES = 5
 const LOOKUP_WINDOW_MS = 60 * 1000
 const LOOKUP_MAX_REQUESTS = 30
+const CANCEL_WINDOW_MS = 10 * 60 * 1000
+const CANCEL_MAX_REQUESTS = 5
 const MAX_KEYS = 5000
 
 const loginFailures = new Map()
 const lookupRequests = new Map()
+const cancellationRequests = new Map()
 
 export function clientIp(req) {
   const forwarded = req.headers['x-forwarded-for']
@@ -35,10 +38,10 @@ function bucket(store, windowMs, key, now) {
   return existing
 }
 
-function reject(res, windowMs, current, now, error) {
+function reject(res, windowMs, current, now, error, message) {
   const retryAfter = Math.max(1, Math.ceil((windowMs - (now - current.start)) / 1000))
   res.set('Retry-After', String(retryAfter))
-  res.status(429).json({ error, retryAfter })
+  res.status(429).json({ error, retryAfter, ...(message ? { message } : {}) })
 }
 
 // Admin login: 5 failed attempts per IP per 10 minutes.
@@ -62,6 +65,25 @@ export function registerLoginFailure(key) {
 
 export function clearLoginFailures(key) {
   if (key) loginFailures.delete(key)
+}
+
+export function bookingCancellationLimiter(req, res, next) {
+  const now = Date.now()
+  const key = clientIp(req)
+  const current = bucket(cancellationRequests, CANCEL_WINDOW_MS, key, now)
+  if (current.count >= CANCEL_MAX_REQUESTS) {
+    reject(
+      res,
+      CANCEL_WINDOW_MS,
+      current,
+      now,
+      'too_many_cancel_attempts',
+      'محاولات الإلغاء كثيرة. حاول مرة أخرى بعد انتهاء المهلة.',
+    )
+    return
+  }
+  current.count += 1
+  next()
 }
 
 // Booking lookup: 30 requests per IP per minute.

@@ -7,6 +7,7 @@
   "scripts": {
     "start": "node src/index.js",
     "dev": "node --watch src/index.js",
+    "test": "node --test",
     "db:create": "createdb cr7koora",
     "db:schema": "psql -d cr7koora -f ../db/schema.sql",
     "db:seed": "psql -d cr7koora -f ../db/seed.sql"

@@ -33,5 +33,15 @@ app.use((req, res) => res.status(404).json({ error: 'not_found' }))
 app.use((error, req, res, next) => {
   const status = error.status ?? 500
   if (status >= 500) console.error(error)
-  res.status(status).json({ error: error.message ?? 'server_error' })
+  const code = error.message ?? 'server_error'
+  const messages = {
+    cancel_phone_required: 'أدخل رقم الموبايل المستخدم في الحجز.',
+    invalid_phone: 'رقم الموبايل غير صحيح. استخدم رقمًا مصريًا يبدأ بـ 01 ويتكون من 11 رقمًا.',
+    invalid_cancellation_details: 'رقم الموبايل لا يطابق بيانات الحجز.',
+    cancellation_window_closed: 'لا يمكن إلغاء الحجز خلال آخر 3 ساعات قبل موعده.',
+    booking_not_found: 'رقم الحجز غير صحيح أو غير موجود.',
+    booking_not_cancellable: 'لا يوجد موعد صالح لهذا الحجز لإلغائه من الموقع.',
+    booking_already_cancelled: 'الحجز ملغي بالفعل.',
+  }
+  res.status(status).json({ error: code, ...(messages[code] ? { message: messages[code] } : {}) })
 })
